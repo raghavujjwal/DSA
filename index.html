@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CS F211 — DSA Comprehensive Guide</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>" />
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body, #root { height: 100%; }
+  body { background: #0d1117; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #161b22; }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  code { font-family: 'Fira Code', 'Consolas', monospace; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const topics = [
+  {
+    id: "trees-basics",
+    title: "Trees & Binary Trees",
+    icon: "\u{1F333}",
+    color: "#2d6a4f",
+    concepts: [
+      {
+        name: "Tree Terminology",
+        content: "A **tree** is a connected graph without cycles. A **forest** is a collection of trees.\n\nKey terms:\n\u2022 **Root**: The topmost node (no parent).\n\u2022 **Internal node**: Has at least one child.\n\u2022 **External/Leaf node**: Has no children.\n\u2022 **Depth of a node**: Number of edges from root to that node.\n\u2022 **Height of a tree**: Maximum depth of any node.\n\u2022 **Complete binary tree** with n nodes: height = \u230Alog\u2082 n\u230B.\n\u2022 **Complete k-ary tree** with n nodes: internal = (n\u22121)/k, leaves = n \u2212 internal.\n  Example: 3-ary tree with 364 nodes \u2192 internal = 121, leaves = 243."
+      },
+      {
+        name: "Binary Tree Traversals",
+        content: "Three classic recursive traversals:\n\n**Preorder** (Root \u2192 Left \u2192 Right):\n  Visit node, recurse left, recurse right.\n  Use: copying/serializing a tree.\n\n**Inorder** (Left \u2192 Root \u2192 Right):\n  Recurse left, visit node, recurse right.\n  For BSTs, gives sorted order.\n\n**Postorder** (Left \u2192 Right \u2192 Root):\n  Recurse left, recurse right, visit node.\n  Use: deleting a tree, evaluating expressions.\n\n**Key exam fact**: Two different BSTs can have the SAME inorder traversal but different structures (e.g., root=4 with left child=2 vs root=2 with right child=4 both give inorder \"2,4\"). So inorder alone does NOT uniquely identify a BST.\n\nGiven preorder + postorder, you CAN reconstruct a BST (because BST property constrains structure)."
+      },
+      {
+        name: "Mirror Image of a Binary Tree",
+        content: "Recursively swap left and right children of every node:\n\n`Node* mirrorImage(Node* root) {`\n`  if (root == NULL) return NULL;`\n`  Node* newNode = createNode(root->x);`\n`  newNode->left = mirrorImage(root->right);`\n`  newNode->right = mirrorImage(root->left);`\n`  return newNode;`\n`}`\n\n**Time complexity**: O(n) \u2014 visits every node once.\nThis is a common exam question \u2014 they may ask you to write the function or analyze its complexity."
+      }
+    ],
+    examPatterns: [
+      "Count internal nodes / leaves in a complete k-ary tree (use formula: leaves = (k-1)\u00B7internal + 1)",
+      "TRUE/FALSE: 'Inorder traversal uniquely determines a BST' \u2192 FALSE (need preorder or postorder too)",
+      "Write recursive functions on trees (mirror, height, count nodes)",
+      "Given pre+post order, reconstruct the BST"
+    ]
+  },
+  {
+    id: "bst",
+    title: "Binary Search Trees",
+    icon: "\u{1F50D}",
+    color: "#1d3557",
+    concepts: [
+      {
+        name: "BST Property & Operations",
+        content: "For every node v:\n\u2022 All keys in left subtree < v.key\n\u2022 All keys in right subtree > v.key\n\n**Search**: Start at root, go left if key < node, right if key > node. O(h) time.\n\n**Insert**: Search for the key, insert at the external node where search ends. O(h) time.\n\n**Delete** (three cases):\n1. **Leaf**: Simply remove.\n2. **One child**: Replace node with its child.\n3. **Two children**: Find inorder successor (leftmost node in right subtree), swap values, delete successor (which has at most one child).\n\nWorst case: h = n\u22121 (degenerate/skewed tree).\nBest case: h = \u230Alog\u2082 n\u230B (balanced tree)."
+      },
+      {
+        name: "BST Search Sequences (Exam Classic)",
+        content: "**Common question**: \"Which sequence could NOT be the search path for key K in a BST with keys 1..N?\"\n\nTo check validity:\n1. The first element is always the root.\n2. Each subsequent element must be consistent with the BST property relative to ALL previous elements.\n3. Once you go left of some value X (i.e., encounter a value < X), you can NEVER encounter a value > X later in the sequence.\n4. Once you go right of some value Y (i.e., encounter a value > Y), you can NEVER encounter a value < Y later.\n\nEssentially, maintain a valid range [lo, hi] that narrows as you follow the path. If any element falls outside the range, the sequence is invalid."
+      }
+    ],
+    examPatterns: [
+      "Which search sequence is invalid for a BST? (Apply narrowing-range technique)",
+      "Delete a node with two children \u2014 show the tree after deletion",
+      "Time complexity of BST operations in best/worst/average case",
+      "Prove/disprove properties using counterexamples"
+    ]
+  },
+  {
+    id: "avl",
+    title: "AVL Trees",
+    icon: "\u2696\uFE0F",
+    color: "#6a040f",
+    concepts: [
+      {
+        name: "AVL Property & Height Guarantee",
+        content: "An AVL tree is a BST where for every node, the heights of left and right subtrees differ by at most 1.\n\n**Balance factor** = height(left) \u2212 height(right). Must be in {\u22121, 0, +1}.\n\n**Height guarantee**: An AVL tree with n nodes has height O(log n).\nThis means search, insert, and delete are all O(log n)."
+      },
+      {
+        name: "AVL Rotations (Insertion)",
+        content: "After inserting (same as BST insert), walk back up to the root checking balance factors.\n\nLet **Z** = first unbalanced ancestor, **Y** = child of Z on path to insertion, **X** = child of Y on path to insertion.\n\nFour cases (but really just two with mirrors):\n\n**Left-Left (LL)**: X is left child of Y, Y is left child of Z \u2192 Right rotate Z.\n**Right-Right (RR)**: Mirror of LL \u2192 Left rotate Z.\n**Left-Right (LR)**: X is right child of Y, Y is left child of Z \u2192 Left rotate Y, then Right rotate Z.\n**Right-Left (RL)**: Mirror of LR \u2192 Right rotate Y, then Left rotate Z.\n\n**Key fact**: Insertion needs at most ONE rotation (single or double) to fix the tree.\n\nThe generalized tri-node restructure: list X,Y,Z as a,b,c in left-to-right (inorder) order. Make b the root, a the left child, c the right child, and distribute the four subtrees T0\u2013T3 left to right."
+      },
+      {
+        name: "AVL Rotations (Deletion)",
+        content: "After deleting (same as BST delete), walk back up checking balance.\n\n**Z** = first unbalanced node.\n**Y** = child of Z with LARGER height (NOT on the path of deletion).\n**X** = child of Y with larger height (break ties with same-side preference).\n\nApply tri-node restructure as in insertion. BUT unlike insertion:\n\u2022 Deletion may need O(log n) rotations (restructuring Z may unbalance its ancestor).\n\u2022 Must continue checking all the way up to the root."
+      }
+    ],
+    examPatterns: [
+      "Insert a sequence of keys into an AVL tree \u2014 show tree after each rotation",
+      "Delete a key and rebalance \u2014 identify Z, Y, X and the rotation type",
+      "Identify the type of rotation needed (LL, RR, LR, RL)",
+      "Prove the height bound: h \u2264 1.44 log\u2082(n+2)"
+    ]
+  },
+  {
+    id: "rbtree",
+    title: "Red-Black Trees",
+    icon: "\u{1F534}\u26AB",
+    color: "#370617",
+    concepts: [
+      {
+        name: "Red-Black Properties",
+        content: "A Red-Black tree is a BST satisfying these 5 properties:\n1. Every node is either RED or BLACK.\n2. The root is always BLACK.\n3. Every external (NIL/sentinel) node is BLACK.\n4. If a node is RED, both its children must be BLACK (no two consecutive reds).\n5. All paths from any node to its descendant NIL nodes have the same number of BLACK nodes (black-height).\n\n**Black-height** of a node x = number of black nodes on any path from x (not counting x) to a leaf.\n\n**Height guarantee**: h \u2264 2 \u00B7 log\u2082(n+1), so all operations are O(log n).\n\n**Relationship to (2,4) trees**: A red-black tree is equivalent to a (2,4) tree \u2014 red nodes are \"merged\" with their black parent to form multi-key nodes."
+      },
+      {
+        name: "RB Insertion",
+        content: "1. Insert as in a normal BST. Color the new node RED.\n2. If it's the root, recolor it BLACK. Done.\n3. If parent is BLACK, no violation. Done.\n4. If parent is RED \u2192 **double-red violation**. Two cases:\n\n**Case 1: Uncle is BLACK** \u2192 Restructure (rotate).\n  Perform a tri-node restructure (same as AVL). Color the new middle node BLACK, its two children RED.\n  DONE \u2014 no further fixes needed.\n\n**Case 2: Uncle is RED** \u2192 Recolor.\n  Color parent and uncle BLACK, grandparent RED (unless grandparent is root).\n  The double-red problem may propagate upward. Repeat from grandparent.\n\nInsertion takes O(log n) time with at most 1 restructure and O(log n) recolorings."
+      },
+      {
+        name: "RB Deletion",
+        content: "Delete as in BST. Let v be the actually removed node, r its replacement child.\n\nIf v was RED or r is RED: color r BLACK. Done.\n\nIf both v and r are BLACK \u2192 **double-black** at r. Three cases:\n\n**Case 1: Sibling y is BLACK with a RED child z.**\n  Restructure at z. Recolor appropriately. Done.\n\n**Case 2: Sibling y is BLACK with two BLACK children.**\n  Recolor y to RED. If parent was RED, color it BLACK (done). If parent was BLACK, double-black propagates up.\n\n**Case 3: Sibling y is RED.**\n  Adjustment: restructure to make y the parent of x. Color y BLACK, x RED.\n  Now the sibling of r is black \u2192 apply Case 1 or Case 2."
+      },
+      {
+        name: "Augmenting RB Trees (subtree-size)",
+        content: "Each node stores an extra field: subtree-size = left.size + right.size + 1. Sentinel has size 0.\n\n**Maintaining during insertion**: Increment size for each node on the path from root to the new leaf. O(log n).\n\n**Maintaining during left-rotate(T, x)**:\n  `y.size = x.size`\n  `x.size = x.left.size + x.right.size + 1`\n\n**Finding k-th smallest element** (O(log n)):\n  `OS-Select(root, k):`\n  `  r = root.left.size + 1`\n  `  if k == r: return root`\n  `  if k < r: return OS-Select(root.left, k)`\n  `  else: return OS-Select(root.right, k - r)`"
+      }
+    ],
+    examPatterns: [
+      "Insert a sequence into an RB tree \u2014 show recolorings and rotations",
+      "Identify which RB property is violated and what fix to apply",
+      "Augment RB tree with subtree-size \u2014 modify LEFT-ROTATE pseudocode",
+      "Write OS-Select to find k-th smallest element in O(log n)",
+      "Max/min internal nodes for a given black-height k"
+    ]
+  },
+  {
+    id: "graphs-basics",
+    title: "Graph Fundamentals",
+    icon: "\u{1F578}\uFE0F",
+    color: "#3a0ca3",
+    concepts: [
+      {
+        name: "Graph Terminology & Representations",
+        content: "**Graph G = (V, E)**: V = vertices, E = edges.\n\u2022 **Directed** vs **Undirected**\n\u2022 **Weighted** vs **Unweighted**\n\u2022 **Simple graph**: No self-loops or parallel edges\n\u2022 **Degree** d(v): Number of edges incident to v. In directed graphs: in-degree + out-degree.\n\u2022 Sum of degrees = 2|E| (handshaking lemma).\n\n**Representations**:\n\u2022 **Adjacency Matrix**: O(V\u00B2) space. O(1) edge lookup. Good for dense graphs.\n\u2022 **Adjacency List**: O(V + E) space. O(degree(v)) to check edge. Good for sparse graphs.\n\n**Special graph types**:\n\u2022 **Tree**: Connected graph with no cycles. |E| = |V| \u2212 1.\n\u2022 **Forest**: Collection of trees.\n\u2022 **DAG**: Directed Acyclic Graph.\n\u2022 **Bipartite**: Vertices can be split into two sets with edges only between sets."
+      },
+      {
+        name: "Topological Sort",
+        content: "Only for DAGs (Directed Acyclic Graphs).\n\nA linear ordering of vertices such that for every directed edge (u,v), u comes before v.\n\n**Algorithm (DFS-based)**:\n1. Run DFS. When a vertex finishes (all descendants explored), push it onto a stack.\n2. Pop all vertices from stack \u2192 topological order.\n\n**Algorithm (Kahn's / BFS-based)**:\n1. Compute in-degree of all vertices.\n2. Enqueue all vertices with in-degree 0.\n3. While queue not empty: dequeue u, output u, reduce in-degree of all neighbors. Enqueue any that become 0.\n\n**Exam pattern**: Given a DAG, list all possible topological orderings, or determine how many exist.\nA graph with a cycle has NO topological ordering."
+      }
+    ],
+    examPatterns: [
+      "Given a directed graph, find topological ordering(s)",
+      "Determine if a graph has a valid topological sort (check for cycles)",
+      "Identify graph properties: bipartite, strongly connected, etc.",
+      "Representation-related questions (adjacency list vs matrix)"
+    ]
+  },
+  {
+    id: "graph-traversal",
+    title: "Graph Traversals (DFS & BFS)",
+    icon: "\u{1F9ED}",
+    color: "#7b2cbf",
+    concepts: [
+      {
+        name: "Depth-First Search (DFS)",
+        content: "Uses a stack (explicit or recursion). Explores as deep as possible before backtracking.\n\n**Algorithm**:\n`DFS(G, v):`\n`  mark v as visited`\n`  for each neighbor u of v:`\n`    if (v,u) unexplored:`\n`      if u not visited:`\n`        label (v,u) as TREE edge`\n`        DFS(G, u)`\n`      else:`\n`        label (v,u) as BACK edge`\n\n**Time**: O(V + E) using adjacency list.\n**Space**: O(V) for visited array + O(V) for recursion stack.\n\n**Edge Classification** (directed graphs):\n\u2022 **Tree edge**: Leads to unvisited vertex.\n\u2022 **Back edge**: Goes to an ancestor in DFS tree \u2192 indicates a CYCLE.\n\u2022 **Forward edge**: Goes to a descendant (not tree edge).\n\u2022 **Cross edge**: Goes to a vertex in a different subtree.\n\n**Applications**: Cycle detection, topological sort, connected components, articulation points, strongly connected components."
+      },
+      {
+        name: "Breadth-First Search (BFS)",
+        content: "Uses a FIFO queue. Explores level by level.\n\n**Algorithm**:\n`BFS(G, v):`\n`  enqueue v, mark visited`\n`  while queue not empty:`\n`    u = dequeue`\n`    for each neighbor w of u:`\n`      if w not visited:`\n`        label (u,w) as TREE edge`\n`        mark w visited, enqueue w`\n`      else:`\n`        label (u,w) as CROSS edge`\n\n**Time**: O(V + E).\n\n**Key property**: BFS finds SHORTEST PATH (in terms of number of edges) in unweighted graphs.\n\n**Edge types in BFS**: Only tree edges and cross edges (NO back edges in undirected graphs with BFS).\n\n**Applications**: Shortest path in unweighted graphs, bipartiteness testing (use BFS, check if any cross edge connects same-level vertices).\n\n**Exam tip**: BFS is efficient for checking bipartiteness. DFS is efficient for checking strong connectivity."
+      },
+      {
+        name: "Articulation Points (Cut Vertices)",
+        content: "A vertex whose removal disconnects the graph.\n\n**DFS-based algorithm** uses:\n\u2022 `disc[u]`: Discovery time of u\n\u2022 `low[u]`: Lowest discovery time reachable from subtree of u\n\n**Rules**:\n1. Root of DFS tree is an articulation point if it has \u2265 2 children.\n2. Non-root u is an articulation point if it has a child v such that `low[v] \u2265 disc[u]` (no vertex in v's subtree can reach an ancestor of u).\n\n**Max articulation points** in a graph of M vertices = M \u2212 2 (a path graph: every internal vertex is a cut vertex).\n\nTime: O(V + E)."
+      }
+    ],
+    examPatterns: [
+      "Run DFS/BFS on a graph from a given starting vertex \u2014 list visit order",
+      "Classify edges as Tree / Back / Cross / Forward",
+      "Use DFS to find articulation points \u2014 compute disc[] and low[]",
+      "Prove max number of cut vertices = M\u22122 with justification",
+      "Which traversal detects bipartiteness? (BFS) Which detects strong connectivity? (DFS, run twice)"
+    ]
+  },
+  {
+    id: "shortest-path",
+    title: "Shortest Path Algorithms",
+    icon: "\u{1F4CF}",
+    color: "#d00000",
+    concepts: [
+      {
+        name: "Dijkstra's Algorithm (SSSP)",
+        content: "Finds shortest paths from source s to ALL other vertices.\n\n**Requirements**: Non-negative edge weights. Works on directed and undirected graphs.\n\n**Algorithm**:\n1. Initialize d[s] = 0, d[v] = \u221E for all v \u2260 s.\n2. Use a min-priority queue. Insert all vertices.\n3. While queue not empty:\n   `u = extractMin()`\n   `For each neighbor v of u:`\n   `  if d[u] + w(u,v) < d[v]:`\n   `    d[v] = d[u] + w(u,v)   // RELAX`\n   `    parent[v] = u`\n\n**Time**: O((V + E) log V) with binary heap. O(V\u00B2 + E) with array.\n\n**Why it fails with negative weights**: Once a vertex is extracted from the priority queue, its distance is finalized. A negative-weight edge later could provide a shorter path, but Dijkstra won't revisit it.\n\n**Modified Dijkstra for counting shortest paths**: In RELAX, if `d[u] + w(u,v) == d[v]`, increment count. If <, reset count."
+      },
+      {
+        name: "Floyd-Warshall (All-Pairs Shortest Paths)",
+        content: "Finds shortest paths between ALL pairs of vertices.\n\n**Works with negative weights** (but no negative cycles).\n\n**Algorithm**: Dynamic programming on intermediate vertices.\n`D\u2070 = adjacency matrix (direct edges)`\n`For k = 1 to |V|:`\n`  For i = 1 to |V|:`\n`    For j = 1 to |V|:`\n`      D^k[i][j] = min(D^(k-1)[i][j], D^(k-1)[i][k] + D^(k-1)[k][j])`\n\nAlso maintain predecessor matrix \u03A0 for path reconstruction.\n\n**Time**: O(V\u00B3). **Space**: O(V\u00B2).\n\n**Exam pattern**: Show ALL intermediate matrices D\u2070 through D^n and \u03A0\u2070 through \u03A0^n. This is tedious but straightforward \u2014 just apply the recurrence carefully."
+      },
+      {
+        name: "Bellman-Ford (SSSP with negative weights)",
+        content: "Works with negative edge weights. Can detect negative cycles.\n\n**Algorithm**:\n1. Initialize d[s] = 0, d[v] = \u221E.\n2. Repeat |V|\u22121 times:\n   `For each edge (u,v):`\n   `  RELAX(u, v)`\n3. Check for negative cycles: if any edge can still be relaxed, negative cycle exists.\n\n**Time**: O(V \u00B7 E)."
+      }
+    ],
+    examPatterns: [
+      "Run Dijkstra from a given source \u2014 show order of extraction and final distances",
+      "Explain why Dijkstra fails with negative weights (with example)",
+      "Run Floyd-Warshall \u2014 show ALL intermediate D and \u03A0 matrices",
+      "Modify Dijkstra to count number of shortest paths or find fewest-edges shortest path",
+      "Apply Bellman-Ford and detect negative cycles"
+    ]
+  },
+  {
+    id: "mst",
+    title: "Minimum Spanning Trees",
+    icon: "\u{1F310}",
+    color: "#0077b6",
+    concepts: [
+      {
+        name: "MST Properties",
+        content: "An MST of a connected weighted graph G = (V,E) is a spanning tree with minimum total edge weight.\n\n**Key properties**:\n\u2022 MST has exactly V\u22121 edges.\n\u2022 **Cut property**: For any cut of G, the minimum-weight edge crossing the cut belongs to some MST.\n\u2022 **Cycle property**: For any cycle, the maximum-weight edge does NOT belong to any MST.\n\u2022 If all edge weights are distinct, the MST is unique."
+      },
+      {
+        name: "Kruskal's Algorithm",
+        content: "**Greedy approach**: Pick edges in increasing weight order; add if it doesn't form a cycle.\n\n**Algorithm**:\n1. Sort edges by weight.\n2. Initialize each vertex as its own cluster (Union-Find).\n3. For each edge (u,v) in sorted order:\n   `if FIND(u) \u2260 FIND(v):`\n   `  add (u,v) to MST`\n   `  UNION(u, v)`\n4. Stop when MST has V\u22121 edges.\n\n**Time**: O(E log E) = O(E log V) with Union-Find.\nWithout Union-Find: O(E\u00B7V) or O(V\u00B3) depending on cycle detection method.\n\n**Better for parallel computing**: Kruskal can consider edges independently, making it more amenable to parallelism via multi-threading."
+      },
+      {
+        name: "Prim-Jarn\u00EDk Algorithm",
+        content: "**Greedy approach**: Grow MST from a single vertex by always adding the cheapest edge connecting the tree to a non-tree vertex.\n\nSimilar to Dijkstra but the key is the EDGE WEIGHT (not distance from source).\n\n**Time**: O((V + E) log V) with binary heap."
+      },
+      {
+        name: "Reverse-Delete (ALT_MST)",
+        content: "Start with ALL edges. Remove edges in DECREASING weight order if they belong to a cycle.\n\n**Correctness**: Uses the cycle property \u2014 the heaviest edge in any cycle is safe to remove.\n\u2022 Cannot make graph disconnected (removing an edge from a cycle preserves connectivity).\n\u2022 Cannot terminate with a cycle (algorithm removes the heaviest edge from every cycle).\n\u2022 Therefore terminates with a spanning tree that is minimum.\n\nThis is an exam favorite \u2014 they ask you to prove correctness."
+      }
+    ],
+    examPatterns: [
+      "Run Kruskal's on a graph \u2014 show edges added in order",
+      "Time complexity of Kruskal's without Union-Find",
+      "Prove correctness of reverse-delete MST algorithm",
+      "Modify Kruskal for graphs with negative edge weights",
+      "Which MST algorithm is better for parallelism? (Kruskal \u2014 edge-level independence)"
+    ]
+  },
+  {
+    id: "misc",
+    title: "Misc & Conceptual",
+    icon: "\u{1F9E9}",
+    color: "#495057",
+    concepts: [
+      {
+        name: "Asymptotic Analysis Pitfalls",
+        content: "Asymptotic analysis can fail when:\n\u2022 Constants are very large (e.g., O(n) with constant 10\u2076 vs O(n\u00B2) with small n).\n\u2022 Cache effects dominate \u2014 algorithms with better locality perform better despite same big-O.\n\u2022 **Spatial locality** is exploited to make algorithms efficient on systems with cache."
+      },
+      {
+        name: "Stacks & Queues",
+        content: "\u2022 **Stacks** support LIFO operations in O(1). Key word: \"LIFO\".\n\u2022 **Queues** support FIFO operations in O(1). Key word: \"FIFO\".\n\u2022 Building a stack from queues requires **2 queues**.\n\u2022 Floyd's cycle detection (tortoise & hare) is the fastest method to detect cycles in a linked list."
+      },
+      {
+        name: "Sorting on Linked Lists",
+        content: "\u2022 **Quicksort on linked lists** performs poorly because it requires random access for the pivot/partition step. Without arrays, you can't do efficient partitioning.\n\u2022 Best representation to improve Quicksort without arrays and O(1) aux space: **skip list** or **doubly linked list** (allows backward traversal).\n\u2022 **Heap sort on linked list** with O(1) aux space: NOT possible efficiently (heap requires random access for sifting).\n\u2022 **Merge sort**: Best sorting algorithm for linked lists \u2014 naturally works with sequential access.\n\u2022 **Radix sort**: Sort by each digit using counting sort as subroutine. Show order after each pass."
+      },
+      {
+        name: "Huffman Coding",
+        content: "Build optimal prefix-free codes using a greedy algorithm:\n1. Create a leaf node for each character with its frequency.\n2. Build a min-heap.\n3. While more than one node:\n   Extract two minimum-frequency nodes.\n   Create a new internal node with frequency = sum.\n   Insert back into heap.\n4. Assign 0/1 to left/right branches \u2192 code for each character.\n\nExample with A:5, B:9, C:12, D:13, E:16, F:45:\nStep by step merge the two lowest, build the tree, read off codes."
+      },
+      {
+        name: "Program Memory: Heap Segment vs Heap DS",
+        content: "Yes, there IS a difference:\n\u2022 **Heap (memory)**: Region of memory for dynamic allocation (malloc/new). Managed by OS/runtime.\n\u2022 **Heap (data structure)**: A complete binary tree satisfying the heap property (max-heap or min-heap). Used for priority queues.\nThey share the name but are completely different concepts."
+      }
+    ],
+    examPatterns: [
+      "Fill in the blank: Stacks support _____ operations (LIFO), Queues support _____ operations (FIFO)",
+      "Why does Quicksort perform poorly on linked lists?",
+      "How many queues needed to emulate a stack? (2)",
+      "Apply Radix sort \u2014 show order after each counting sort pass",
+      "Build Huffman tree and find optimal prefix codes",
+      "Difference between heap memory and heap data structure"
+    ]
+  }
+];
+
+const quizQuestions = [
+  { q: "A complete 3-ary tree has 364 nodes. How many leaves?", a: "243. Internal = (364\u22121)/3 = 121, Leaves = 364 \u2212 121 = 243.", topic: "trees-basics" },
+  { q: "TRUE or FALSE: Inorder traversal alone uniquely identifies a BST.", a: "FALSE. Two different BSTs can have the same inorder. E.g., root=4, left=2 vs root=2, right=4.", topic: "bst" },
+  { q: "In an AVL tree, how many rotations does a single insertion need (at most)?", a: "At most ONE (single or double) rotation. Deletion may need O(log n).", topic: "avl" },
+  { q: "What happens during RB insertion when the uncle is RED?", a: "Recolor: parent and uncle become BLACK, grandparent becomes RED. Double-red may propagate upward.", topic: "rbtree" },
+  { q: "Why does Dijkstra's algorithm fail with negative edge weights?", a: "Once a vertex is extracted from the priority queue, its distance is finalized. A later negative edge could provide a shorter path, but Dijkstra won't revisit it.", topic: "shortest-path" },
+  { q: "What is the maximum number of articulation points in a connected graph of M vertices?", a: "M \u2212 2. A path graph has every internal vertex as a cut vertex. Endpoints are not cut vertices.", topic: "graph-traversal" },
+  { q: "Which graph traversal efficiently detects bipartiteness?", a: "BFS. If a cross edge connects two vertices at the same level, the graph is NOT bipartite.", topic: "graph-traversal" },
+  { q: "Does the reverse-delete algorithm (remove heaviest edge in any cycle) produce an MST?", a: "YES. By the cycle property, the heaviest edge in any cycle is never in any MST. Removing it preserves connectivity. The algorithm terminates with an MST.", topic: "mst" },
+  { q: "Time complexity of Kruskal's WITHOUT Union-Find?", a: "O(E\u00B7V) or O(V\u00B3) \u2014 because checking if an edge creates a cycle takes O(V) using DFS/BFS on the current forest.", topic: "mst" },
+  { q: "How do you maintain subtree-size during LEFT-ROTATE(T, x)?", a: "After rotation: y.size = x.size (y takes x's old position), then x.size = x.left.size + x.right.size + 1.", topic: "rbtree" },
+  { q: "What is spatial locality and why does it matter?", a: "Accessing memory locations near recently accessed ones. Cache-friendly algorithms (e.g., arrays over linked lists) run faster despite same big-O because of fewer cache misses.", topic: "misc" },
+  { q: "How many queues are needed to emulate a stack?", a: "2 queues.", topic: "misc" }
+];
+
+function DSAStudyGuide() {
+  const [activeTab, setActiveTab] = useState("learn");
+  const [activeTopic, setActiveTopic] = useState(null);
+  const [expandedConcept, setExpandedConcept] = useState(null);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(0);
+
+  const currentTopic = topics.find(function(t) { return t.id === activeTopic; });
+
+  const formatContent = function(text) {
+    return text.split('\n').map(function(line, i) {
+      var formatted = line
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`(.*?)`/g, '<code style="background:#1e1e2e;padding:1px 5px;border-radius:3px;font-size:0.88em;color:#a6e3a1">$1</code>');
+      return React.createElement('p', {
+        key: i,
+        dangerouslySetInnerHTML: { __html: formatted },
+        style: { margin: line.trim() === '' ? '8px 0' : '3px 0', lineHeight: 1.6 }
+      });
+    });
+  };
+
+  return (
+    <div style={{
+      fontFamily: "'Crimson Pro', 'Georgia', serif",
+      background: "linear-gradient(145deg, #0d1117 0%, #161b22 50%, #0d1117 100%)",
+      color: "#c9d1d9",
+      minHeight: "100vh",
+      padding: 0,
+      margin: 0,
+    }}>
+      {/* Header */}
+      <div style={{
+        background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)",
+        borderBottom: "1px solid #30363d",
+        padding: "24px 20px 16px",
+        textAlign: "center"
+      }}>
+        <h1 style={{
+          fontFamily: "'Playfair Display', Georgia, serif",
+          fontSize: "1.8em",
+          color: "#e6edf3",
+          margin: 0,
+          letterSpacing: "0.02em"
+        }}>
+          CS F211 — DSA Comprehensive Guide
+        </h1>
+        <p style={{ color: "#8b949e", margin: "6px 0 0", fontSize: "0.9em", fontStyle: "italic" }}>
+          Trees · Graphs · Shortest Paths · MST · Exam Patterns
+        </p>
+      </div>
+
+      {/* Tab Bar */}
+      <div style={{
+        display: "flex",
+        borderBottom: "1px solid #30363d",
+        background: "#161b22"
+      }}>
+        {[
+          { id: "learn", label: "\u{1F4D6} Learn" },
+          { id: "quiz", label: "\u{1F9E0} Quiz" },
+          { id: "patterns", label: "\u{1F4CB} Exam Patterns" }
+        ].map(function(tab) {
+          return (
+            <button
+              key={tab.id}
+              onClick={function() { setActiveTab(tab.id); setActiveTopic(null); }}
+              style={{
+                flex: 1,
+                padding: "12px 8px",
+                background: activeTab === tab.id ? "#0d1117" : "transparent",
+                color: activeTab === tab.id ? "#58a6ff" : "#8b949e",
+                border: "none",
+                borderBottom: activeTab === tab.id ? "2px solid #58a6ff" : "2px solid transparent",
+                cursor: "pointer",
+                fontSize: "0.9em",
+                fontFamily: "inherit",
+                fontWeight: activeTab === tab.id ? 600 : 400,
+                transition: "all 0.2s"
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ padding: "16px", maxWidth: 800, margin: "0 auto" }}>
+
+        {/* LEARN TAB - Topic List */}
+        {activeTab === "learn" && !activeTopic && (
+          <div>
+            <p style={{ color: "#8b949e", marginBottom: 16, fontSize: "0.92em" }}>
+              Select a topic to study. Each covers core concepts, algorithms, and the exact patterns asked in BITS Pilani compre exams.
+            </p>
+            {topics.map(function(topic) {
+              return (
+                <button
+                  key={topic.id}
+                  onClick={function() { setActiveTopic(topic.id); }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    width: "100%",
+                    padding: "14px 16px",
+                    marginBottom: 8,
+                    background: "linear-gradient(135deg, " + topic.color + "22, " + topic.color + "11)",
+                    border: "1px solid " + topic.color + "55",
+                    borderRadius: 8,
+                    cursor: "pointer",
+                    color: "#e6edf3",
+                    fontSize: "1em",
+                    fontFamily: "inherit",
+                    textAlign: "left",
+                    transition: "transform 0.15s, border-color 0.2s",
+                  }}
+                  onMouseEnter={function(e) { e.currentTarget.style.transform = "translateX(4px)"; e.currentTarget.style.borderColor = topic.color; }}
+                  onMouseLeave={function(e) { e.currentTarget.style.transform = "translateX(0)"; e.currentTarget.style.borderColor = topic.color + "55"; }}
+                >
+                  <span style={{ fontSize: "1.4em" }}>{topic.icon}</span>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{topic.title}</div>
+                    <div style={{ fontSize: "0.82em", color: "#8b949e" }}>
+                      {topic.concepts.length} concepts · {topic.examPatterns.length} exam patterns
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* LEARN TAB - Topic Detail */}
+        {activeTab === "learn" && currentTopic && (
+          <div>
+            <button
+              onClick={function() { setActiveTopic(null); setExpandedConcept(null); }}
+              style={{
+                background: "none", border: "none", color: "#58a6ff",
+                cursor: "pointer", fontSize: "0.9em", marginBottom: 12,
+                fontFamily: "inherit", padding: 0
+              }}
+            >
+              \u2190 All Topics
+            </button>
+            <h2 style={{
+              color: "#e6edf3", fontSize: "1.4em", marginBottom: 4,
+              fontFamily: "'Playfair Display', Georgia, serif"
+            }}>
+              {currentTopic.icon} {currentTopic.title}
+            </h2>
+            <p style={{ color: "#8b949e", fontSize: "0.85em", marginBottom: 16 }}>
+              Tap a concept to expand. Study each one thoroughly.
+            </p>
+
+            {currentTopic.concepts.map(function(concept, idx) {
+              return (
+                <div key={idx} style={{
+                  marginBottom: 8,
+                  border: "1px solid " + (expandedConcept === idx ? currentTopic.color : "#30363d"),
+                  borderRadius: 8,
+                  overflow: "hidden",
+                  transition: "border-color 0.2s"
+                }}>
+                  <button
+                    onClick={function() { setExpandedConcept(expandedConcept === idx ? null : idx); }}
+                    style={{
+                      width: "100%", padding: "12px 16px",
+                      background: expandedConcept === idx ? currentTopic.color + "33" : "#161b22",
+                      border: "none", cursor: "pointer",
+                      color: "#e6edf3", fontSize: "0.95em",
+                      fontFamily: "inherit", textAlign: "left",
+                      display: "flex", justifyContent: "space-between", alignItems: "center"
+                    }}
+                  >
+                    <span style={{ fontWeight: 600 }}>{concept.name}</span>
+                    <span style={{ color: "#8b949e", fontSize: "1.1em", transition: "transform 0.2s", transform: expandedConcept === idx ? "rotate(180deg)" : "none" }}>{"\u25BC"}</span>
+                  </button>
+                  {expandedConcept === idx && (
+                    <div style={{
+                      padding: "12px 16px 16px",
+                      background: "#0d1117",
+                      fontSize: "0.9em",
+                      lineHeight: 1.65,
+                      borderTop: "1px solid " + currentTopic.color + "44"
+                    }}>
+                      {formatContent(concept.content)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            <div style={{
+              marginTop: 20,
+              padding: "14px 16px",
+              background: "#1c1f26",
+              borderRadius: 8,
+              border: "1px solid #30363d"
+            }}>
+              <h3 style={{ color: "#f0883e", fontSize: "0.95em", margin: "0 0 10px" }}>
+                {"\u{1F3AF}"} Exam Patterns for {currentTopic.title}
+              </h3>
+              {currentTopic.examPatterns.map(function(p, i) {
+                return (
+                  <div key={i} style={{
+                    padding: "6px 0",
+                    borderBottom: i < currentTopic.examPatterns.length - 1 ? "1px solid #21262d" : "none",
+                    fontSize: "0.88em",
+                    color: "#c9d1d9",
+                    lineHeight: 1.5
+                  }}>
+                    {i + 1}. {p}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* QUIZ TAB */}
+        {activeTab === "quiz" && (
+          <div>
+            <div style={{
+              display: "flex", justifyContent: "space-between", alignItems: "center",
+              marginBottom: 16, padding: "8px 12px",
+              background: "#161b22", borderRadius: 8, border: "1px solid #30363d"
+            }}>
+              <span style={{ fontSize: "0.85em", color: "#8b949e" }}>
+                Question {quizIndex + 1} / {quizQuestions.length}
+              </span>
+              <span style={{ fontSize: "0.85em", color: "#3fb950" }}>
+                Score: {score}/{answered}
+              </span>
+            </div>
+
+            <div style={{
+              padding: "20px 16px",
+              background: "#161b22",
+              borderRadius: 8,
+              border: "1px solid #30363d",
+              marginBottom: 12
+            }}>
+              <div style={{
+                display: "inline-block",
+                padding: "2px 8px",
+                background: ((topics.find(function(t) { return t.id === quizQuestions[quizIndex].topic; }) || {}).color || "#333") + "44",
+                borderRadius: 4,
+                fontSize: "0.75em",
+                color: "#8b949e",
+                marginBottom: 10
+              }}>
+                {(topics.find(function(t) { return t.id === quizQuestions[quizIndex].topic; }) || {}).title}
+              </div>
+              <p style={{ fontSize: "1em", color: "#e6edf3", lineHeight: 1.6, margin: 0, fontWeight: 500 }}>
+                {quizQuestions[quizIndex].q}
+              </p>
+            </div>
+
+            {!showAnswer ? (
+              <button
+                onClick={function() { setShowAnswer(true); }}
+                style={{
+                  width: "100%", padding: "12px",
+                  background: "linear-gradient(135deg, #238636, #2ea043)",
+                  color: "#fff", border: "none", borderRadius: 8,
+                  cursor: "pointer", fontSize: "0.95em",
+                  fontFamily: "inherit", fontWeight: 600
+                }}
+              >
+                Think about it, then reveal answer \u2192
+              </button>
+            ) : (
+              <div>
+                <div style={{
+                  padding: "16px",
+                  background: "#0d2818",
+                  border: "1px solid #238636",
+                  borderRadius: 8,
+                  marginBottom: 12,
+                  fontSize: "0.9em",
+                  lineHeight: 1.6
+                }}>
+                  <strong style={{ color: "#3fb950" }}>Answer:</strong>
+                  <div style={{ marginTop: 6 }}>{quizQuestions[quizIndex].a}</div>
+                </div>
+                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                  <button
+                    onClick={function() {
+                      setScore(function(s) { return s + 1; });
+                      setAnswered(function(a) { return a + 1; });
+                      setShowAnswer(false);
+                      setQuizIndex(function(i) { return (i + 1) % quizQuestions.length; });
+                    }}
+                    style={{
+                      flex: 1, padding: "10px",
+                      background: "#238636", color: "#fff",
+                      border: "none", borderRadius: 6,
+                      cursor: "pointer", fontSize: "0.9em", fontFamily: "inherit"
+                    }}
+                  >
+                    {"\u2713"} I got it right
+                  </button>
+                  <button
+                    onClick={function() {
+                      setAnswered(function(a) { return a + 1; });
+                      setShowAnswer(false);
+                      setQuizIndex(function(i) { return (i + 1) % quizQuestions.length; });
+                    }}
+                    style={{
+                      flex: 1, padding: "10px",
+                      background: "#da3633", color: "#fff",
+                      border: "none", borderRadius: 6,
+                      cursor: "pointer", fontSize: "0.9em", fontFamily: "inherit"
+                    }}
+                  >
+                    {"\u2717"} I got it wrong
+                  </button>
+                </div>
+                <button
+                  onClick={function() {
+                    setQuizIndex(0); setScore(0); setAnswered(0); setShowAnswer(false);
+                  }}
+                  style={{
+                    width: "100%", padding: "8px",
+                    background: "transparent", color: "#8b949e",
+                    border: "1px solid #30363d", borderRadius: 6,
+                    cursor: "pointer", fontSize: "0.82em", fontFamily: "inherit"
+                  }}
+                >
+                  Reset Quiz
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* EXAM PATTERNS TAB */}
+        {activeTab === "patterns" && (
+          <div>
+            <p style={{ color: "#8b949e", fontSize: "0.9em", marginBottom: 16 }}>
+              Consolidated patterns from 2014\u20132024 BITS Pilani DSA compre exams. These are the recurring question types \u2014 master each one.
+            </p>
+            {topics.map(function(topic) {
+              return (
+                <div key={topic.id} style={{
+                  marginBottom: 16,
+                  padding: "14px 16px",
+                  background: "#161b22",
+                  borderRadius: 8,
+                  border: "1px solid " + topic.color + "44"
+                }}>
+                  <h3 style={{ color: "#e6edf3", fontSize: "0.95em", margin: "0 0 10px" }}>
+                    {topic.icon} {topic.title}
+                  </h3>
+                  {topic.examPatterns.map(function(p, i) {
+                    return (
+                      <div key={i} style={{
+                        display: "flex", gap: 8,
+                        padding: "5px 0",
+                        borderBottom: i < topic.examPatterns.length - 1 ? "1px solid #21262d" : "none",
+                        fontSize: "0.85em",
+                        color: "#c9d1d9",
+                        lineHeight: 1.5
+                      }}>
+                        <span style={{ color: topic.color, fontWeight: 700, minWidth: 18 }}>{"\u2192"}</span>
+                        <span>{p}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(DSAStudyGuide));
+</script>
+</body>
+</html>
